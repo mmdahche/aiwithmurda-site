@@ -212,3 +212,8 @@
   .mx-steps-body--solo > .mx-steps-list { grid-row: 1 / -1; }
   .mx-steps-body--solo > .mx-steps-links, .mx-steps-body--solo > .mx-steps-catch { grid-column: 2; }
 }
+/* the closing step: one button to the tools, after the last setup */
+.mx-steps-end { padding-block: var(--panel-gap) var(--sp-8); border-top: 1px solid var(--hairline); margin-top: var(--sp-8); }
+/* no one-word last lines in the help links and the catch bullets */
+.mx-steps-links .mx-link, .mx-steps-catch li { text-wrap: pretty; }
+@media (max-width: 39.99rem) { .mx-steps-end .mx-btn { width: 100%; } }

@@ -129,6 +129,7 @@ export function SiteFooter() {
               <p className="mx-foot-h" id="footer-murad">Murad</p>
               <ul aria-labelledby="footer-murad">
                 <li><a href="/about">Meet Murad</a></li>
+                <li><a href="/steps">Free setups</a></li>
                 <li><a href="mailto:murad@aiwithmurda.com">Contact</a></li>
               </ul>
             </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
 import { PanelHead, pad2 } from "../components/site/Panel.jsx";
 import { stepsPage, stepsSections } from "../data/steps.js";
 import { copyPlainText } from "../lib/copyPlainText.js";
@@ -149,5 +149,10 @@ export function StepsPage() {
         </div>
       </div>
     </section>)}
+
+    {/* One next step after the eighth setup, like every other page: the tools. */}
+    <div className="mx-container mx-steps-end">
+      <div className="mx-actions"><a className="mx-btn mx-btn--lg" href="/tools">See my tools <ArrowRight className="mx-i" aria-hidden="true" /></a></div>
+    </div>
   </main>;
 }

@@ -57,10 +57,10 @@ export const stepsSections = [
     ],
     prompts: [],
     links: [
-      { label: "OpenAI's help page: Businesses in ChatGPT", href: "https://help.openai.com/en/articles/20001635" },
+      { label: "OpenAI's help page: Setting up your business on ChatGPT", href: "https://help.openai.com/en/articles/20001635" },
     ],
     catches: [
-      "It's in beta (since November 10, 2026), and not every store is eligible yet.",
+      "It's new, and not every store is eligible yet. Right now a store can only claim a U.S. listing that already exists.",
       "Claiming it won't rank you higher. It fixes what ChatGPT says about you and shows how often it mentions you.",
     ],
   },
@@ -82,8 +82,8 @@ export const stepsSections = [
       { label: "Google's help page", href: "https://support.google.com/business/answer/17142585?hl=en" },
     ],
     catches: [
-      "Web only, and it's still rolling out, so it may not show up for you yet.",
-      "Google says it doesn't work yet if you manage more than one verified Business Profile.",
+      "Web only. Sign in with the personal Google account that runs your profile, and keep Gemini History on.",
+      "Google says it doesn't work if you have more than one verified Business Profile.",
     ],
   },
   {
@@ -100,8 +100,9 @@ export const stepsSections = [
       { label: "Then ask", text: "Which 10 should I put on sale first, and at what discount, without going below my cost?" },
     ],
     catches: [
-      "Claude Sheets is in beta and only on paid Claude plans.",
+      "Claude Sheets is in beta and only on paid Claude plans. On a free plan, Claude can still give you the list in the chat.",
       "It works from the file you upload, not a live link to your register.",
+      "Take out customer names, phone numbers and card details before you upload.",
     ],
   },
   {
@@ -117,7 +118,7 @@ export const stepsSections = [
       { label: "The words I give Claude Code for the first cut", text: "This folder has my raw video [file name] and my script [script file], one sentence per line. Transcribe the whole video on this computer with word timestamps. For each script line, find every take and keep the best complete one (usually the last clean one). Cut out everything else: retakes, mistakes and pauses longer than 0.3 seconds. Never cut inside a word. Render a plain rough cut with no captions or effects, and give me a list of which take you picked for each line so I can check it." },
     ],
     catches: [
-      "This needs Claude Code on a computer, not the Claude phone app.",
+      "This needs Claude Code on a computer, not the Claude phone app. It's on paid Claude plans only.",
       "If you don't have ffmpeg or a transcriber installed, ask Claude Code to set them up first.",
     ],
   },
@@ -136,6 +137,7 @@ export const stepsSections = [
     ],
     catches: [
       "Always check the totals before you import. One wrong count throws off your stock.",
+      "Take out customer names, phone numbers and card details before you upload.",
     ],
   },
   {
