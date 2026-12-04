@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
 import { PanelHead, pad2 } from "../components/site/Panel.jsx";
+import { backbone } from "../data/backbone.js";
 import { stepsPage, stepsSections } from "../data/steps.js";
 import { copyPlainText } from "../lib/copyPlainText.js";
 
@@ -150,8 +151,17 @@ export function StepsPage() {
       </div>
     </section>)}
 
-    {/* One next step after the eighth setup, like every other page: the tools. */}
+    {/* After the last setup: what runs Murad's stores (Backbone), then one next step, like every other page: the tools. */}
     <div className="mx-container mx-steps-end">
+      <aside className="mx-bb-note" aria-labelledby="bb-note-title">
+        <img className="mx-bb-note-mark" src="/images/backbone-logo.png" alt="Backbone AI Solutions" width="1088" height="467" loading="lazy" />
+        <div className="mx-bb-note-copy">
+          <p className="mx-eyebrow"><span className="mx-bb-dot" aria-hidden="true" />{backbone.stepsNote.eyebrow}</p>
+          <h2 className="mx-bb-note-title" id="bb-note-title">{backbone.stepsNote.title}</h2>
+          <p className="mx-text">{backbone.stepsNote.text}</p>
+          <a className="mx-link" href={backbone.href}>{backbone.stepsNote.cta} <ArrowUpRight className="mx-i" aria-hidden="true" /></a>
+        </div>
+      </aside>
       <div className="mx-actions"><a className="mx-btn mx-btn--lg" href="/tools">See my tools <ArrowRight className="mx-i" aria-hidden="true" /></a></div>
     </div>
   </main>;

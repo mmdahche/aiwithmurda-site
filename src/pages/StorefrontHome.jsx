@@ -1,12 +1,14 @@
 import React from "react";
-import { ArrowRight, ArrowUpRight, Boxes, CreditCard, Folder, FolderDown, ListChecks, Store, Tag, Terminal, Wrench } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Boxes, CreditCard, Folder, FolderDown, Layers3, ListChecks, ScanLine, Store, Tag, Terminal, Wrench } from "lucide-react";
 import { PanelHead, pad2 } from "../components/site/Panel.jsx";
+import { backbone } from "../data/backbone.js";
 import { featuredTool, tools } from "../data/tools.js";
 
 /*
   Home page in the live look (the storefront of Nov 2026), with the old products taken off.
-  Three panels: the hero with the shelf of tools, the featured tool, and the person behind the files.
-  The tools come from src/data/tools.js; the first one is featured.
+  Four panels: the hero with the shelf of tools, the featured tool, Backbone (the system that runs
+  Murad's stores), and the person behind the files.
+  The tools come from src/data/tools.js; the first one is featured. Backbone's words are in src/data/backbone.js.
 */
 
 // The shelf tile for each tool. A tool without its own icon gets the wrench.
@@ -23,7 +25,9 @@ const storyRoute = [
   { label: "These files", Icon: FolderDown, tone: "mx-tile--blue" },
 ];
 
-const total = 3;
+const backboneIcons = { register: CreditCard, inventory: Boxes, invoices: ScanLine, cards: Layers3 };
+
+const total = 4;
 
 export function StorefrontHome() {
   return <main className="mx mx-page mx-home" id="main-content">
@@ -99,9 +103,38 @@ export function StorefrontHome() {
       </div>
     </section>
 
+    <section className="mx-section" id="backbone" aria-labelledby="backbone-title">
+      <div className="mx-container mx-panel">
+        <PanelHead n={3} total={total}><span className="mx-desc-pre">Backbone / </span>What runs my stores</PanelHead>
+        <div className="mx-bb">
+          <figure className="mx-bb-mark">
+            <img src="/images/backbone-logo.png" alt="Backbone AI Solutions" width="1088" height="467" loading="lazy" />
+            <figcaption className="mx-bb-maker"><span className="mx-bb-dot" aria-hidden="true" />{backbone.maker}</figcaption>
+          </figure>
+          <div className="mx-bb-copy">
+            <p className="mx-chip"><span className="mx-chip-dot" aria-hidden="true" />{backbone.chip}</p>
+            <h2 className="mx-display mx-display--md" id="backbone-title">{backbone.title}</h2>
+            <p className="mx-text">{backbone.summary}</p>
+            <ul className="mx-bb-list" role="list">{backbone.parts.map((part) => {
+              const Icon = backboneIcons[part.id] || Wrench;
+              return <li key={part.id}>
+                <span className="mx-tile mx-tile--sm"><Icon className="mx-i" aria-hidden="true" /></span>
+                <span className="mx-bb-part"><strong>{part.name}</strong>{part.line}</span>
+              </li>;
+            })}</ul>
+            <p className="mx-bb-status">{backbone.status}</p>
+            <div className="mx-actions">
+              <a className="mx-btn mx-btn--lg" href={backbone.href}>{backbone.cta} <ArrowUpRight className="mx-i" aria-hidden="true" /></a>
+              <a className="mx-btn mx-btn--lg mx-btn--ghost" href={backbone.callHref}>{backbone.callCta}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section className="mx-section" id="murad" aria-labelledby="story-title">
       <div className="mx-container mx-panel">
-        <PanelHead n={3} total={total}>The person behind the files</PanelHead>
+        <PanelHead n={4} total={total}>The person behind the files</PanelHead>
         <div className="mx-story">
           <figure className="mx-story-photo">
             <img src="/images/murad.jpg" alt="Murad Dahche" width="1080" height="1080" />

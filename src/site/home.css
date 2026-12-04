@@ -65,3 +65,28 @@
   .mx-toolgrid > li:only-child .mx-toolcard-media img { height: 100%; }
   .mx-toolgrid > li:only-child .mx-toolcard-body { align-content: center; padding: var(--sp-8); }
 }
+
+/* 4. Backbone (home panel 3): the system that runs Murad's stores. The mark sits in a dark well with
+   the maker line under it; teal (#1FBFAE) appears only there, beside the mark (house rule). Stacked on a
+   phone, the mark beside the words from 60rem. The /steps version is .mx-bb-note in pages.css. */
+.mx-bb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); margin-top: clamp(1.25rem, 3vw, 1.75rem); }
+.mx-bb-mark { display: grid; justify-items: center; align-content: center; gap: var(--sp-5); min-width: 0; padding: clamp(1.75rem, 6vw, 3.5rem) clamp(1.25rem, 5vw, 3rem);
+  background: var(--well); border: 1px solid var(--hairline); border-radius: var(--r-lg); }
+.mx-bb-mark img { display: block; width: 100%; max-width: 30rem; height: auto; }
+.mx-bb-maker { display: inline-flex; align-items: center; font: 400 var(--fs-mono-sm)/1.4 var(--font-mono); letter-spacing: .03em; color: var(--text-3); text-align: center; }
+.mx-bb-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; margin-right: .55rem; border-radius: 50%; background: #1fbfae; }
+.mx-bb-copy { display: grid; gap: var(--sp-4); justify-items: start; align-content: center; min-width: 0; }
+.mx-bb-copy .mx-display { text-wrap: balance; }
+.mx-bb-list { display: grid; gap: var(--sp-3); width: 100%; margin: var(--sp-1) 0 0; padding: 0; list-style: none; }
+.mx-bb-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+.mx-bb-part { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.mx-bb-part strong { color: var(--white); font-weight: 650; }
+.mx-bb-status { font: 400 var(--fs-mono-sm)/1.45 var(--font-mono); letter-spacing: .03em; color: var(--text-3); }
+.mx-bb-copy .mx-actions { margin-top: var(--sp-2); }
+@media (max-width: 39.99rem) {
+  .mx-bb-copy .mx-actions, .mx-bb-copy .mx-btn { width: 100%; }
+}
+@media (min-width: 60rem) {
+  .mx-bb { grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: clamp(2.5rem, 4.5vw, 4rem); align-items: center; }
+  .mx-bb-mark { min-height: 100%; }
+}

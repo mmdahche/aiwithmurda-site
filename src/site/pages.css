@@ -212,6 +212,16 @@
   .mx-steps-body--solo > .mx-steps-list { grid-row: 1 / -1; }
   .mx-steps-body--solo > .mx-steps-links, .mx-steps-body--solo > .mx-steps-catch { grid-column: 2; }
 }
+/* above the closing button: a short card on what runs Murad's stores (Backbone). Teal (the .mx-bb-dot in home.css) only beside the mark. */
+.mx-bb-note { display: grid; gap: var(--sp-5); margin-bottom: var(--sp-8); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface); }
+.mx-bb-note-mark { display: block; width: 11rem; max-width: 100%; height: auto; }
+.mx-bb-note-copy { display: grid; gap: var(--sp-3); justify-items: start; min-width: 0; }
+.mx-bb-note-copy .mx-eyebrow { display: inline-flex; align-items: center; }
+.mx-bb-note-title { margin: 0; font: 600 var(--fs-title)/1.15 var(--font-sans); letter-spacing: -.022em; color: var(--white); text-wrap: balance; }
+@media (min-width: 48rem) {
+  .mx-bb-note { grid-template-columns: 13rem minmax(0, 1fr); column-gap: var(--sp-8); align-items: center; }
+  .mx-bb-note-mark { width: 100%; }
+}
 /* the closing step: one button to the tools, after the last setup */
 .mx-steps-end { padding-block: var(--panel-gap) var(--sp-8); border-top: 1px solid var(--hairline); margin-top: var(--sp-8); }
 /* no one-word last lines in the help links and the catch bullets */
