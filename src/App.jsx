@@ -66,6 +66,7 @@ import { StorefrontHome } from "./pages/StorefrontHome.jsx";
 import { ToolsPage as ToolsCatalogPage } from "./pages/ToolsPage.jsx";
 import { AboutMurad } from "./pages/AboutPage.jsx";
 import { StepsPage } from "./pages/StepsPage.jsx";
+import { SafetyPage } from "./pages/SafetyPage.jsx";
 import { copyPlainText } from "./lib/copyPlainText.js";
 import { KitFooter, KitHeader, SiteFooter, SiteHeader } from "./site/SiteShell.jsx";
 import { getStorefrontReturnPath } from "./data/storefront.js";
@@ -1762,7 +1763,7 @@ function AdminGate({ authSession, authReady, children }) {
   );
 }
 
-const sitePages = new Set(["/", "/tools", "/about", "/terms", "/privacy", "/steps"]);
+const sitePages = new Set(["/", "/tools", "/about", "/terms", "/privacy", "/steps", "/safety"]);
 
 function PublicSite({ route, config, logs, latest, weeks, authSession, authReady, streamConfig, streamConfigStatus, liveFollowers }) {
   useEffect(() => {
@@ -1799,6 +1800,7 @@ function PublicSite({ route, config, logs, latest, weeks, authSession, authReady
       {page === "/tools" && <ToolsCatalogPage />}
       {page === "/about" && <AboutMurad />}
       {page === "/steps" && <StepsPage />}
+      {page === "/safety" && <SafetyPage />}
       {page === "/terms" && <LegalPage type="terms" />}
       {page === "/privacy" && <LegalPage type="privacy" />}
       <SiteFooter />

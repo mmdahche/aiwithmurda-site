@@ -16,7 +16,7 @@ const BLANK = /(\[[^\]\n]*\])/g;
 // A short chip is glued to the one punctuation mark after it, so "." or "," never starts a line on its own.
 // The text is only regrouped: the rendered characters stay exactly the same.
 const TRAIL = /^[.,;:!?)]/;
-const withBlanks = (text) => {
+export const withBlanks = (text) => {
   const parts = text.split(BLANK);
   return parts.map((part, i) => {
     if (i % 2 === 0) return i > 0 && parts[i - 1].length <= 22 && TRAIL.test(part) ? part.slice(1) : part;
@@ -28,11 +28,11 @@ const withBlanks = (text) => {
 };
 
 // After the browser's own jump to a #fragment, move keyboard focus there too (Safari and Firefox leave it behind).
-const focusAfterJump = (targetId) => () => {
+export const focusAfterJump = (targetId) => () => {
   window.requestAnimationFrame(() => document.getElementById(targetId)?.focus({ preventScroll: true }));
 };
 
-function CopyBox({ label, text, sectionTitle, primary }) {
+export function CopyBox({ label, text, sectionTitle, primary }) {
   const [status, setStatus] = useState("idle"); // idle | copied | failed
   const timer = useRef(null);
   const textRef = useRef(null);

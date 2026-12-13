@@ -27,6 +27,11 @@ export const publicPageMetadata = {
     description: "The free setups from Murad's how-to videos: the steps and the exact prompts for running a store with AI. Copy, paste, and change the parts in brackets.",
     ...siteShareImage,
   },
+  "/safety": {
+    title: "Claude Duet safety steps | AI with Murda",
+    description: "Free safety steps for Claude Duet: what to allow, what to keep off, and the rules to paste in before Duet touches your computer. Backed by Anthropic's own pages.",
+    ...siteShareImage,
+  },
   "/about": {
     title: "Meet Murad | AI with Murda",
     description: "From running a retail business to building inventory and point-of-sale software with AI. Meet the person behind the tools.",

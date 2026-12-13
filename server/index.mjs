@@ -5821,6 +5821,7 @@ const prerenderedPages = {
   "/tools/musekit": "tools/musekit",
   "/about": "about",
   "/steps": "steps",
+  "/safety": "safety",
   "/terms": "terms",
   "/privacy": "privacy",
   "/admin": "admin",
