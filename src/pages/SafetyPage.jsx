@@ -1,81 +1,73 @@
-import React, { useEffect } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
-import { PanelHead, pad2 } from "../components/site/Panel.jsx";
+import React from "react";
+import { ArrowRight } from "lucide-react";
 import { safetyPage, safetySections } from "../data/safety.js";
-import { CopyBox, focusAfterJump, withBlanks } from "./StepsPage.jsx";
+import { StageBand } from "../site/Stage.jsx";
+import { ReelWall } from "../site/ReelWall.jsx";
+import { withBlanks } from "../site/PromptPlate.jsx";
+import { SetupSection, focusAfterJump, useHashJump } from "../site/SetupSection.jsx";
 
-// /safety: the Claude Duet safety steps (the SAFETY keyword in ManyChat links here).
-// Same look as /steps: a jump list on top, then one panel per step with its prompt, links and the catch.
+// /safety: the Claude Duet safety steps (the SAFETY keyword in ManyChat links here). The address stays
+// exactly /safety (the ManyChat SAFETY flow points at it). Same look as /steps: five step covers on top,
+// then one section per step with its prompt, links and the catch. The steps keep their numbers 01 to 05,
+// because the text refers to them ("the rules in step 04"). All words come from src/data/safety.js.
+
+// The words of each step title that get the caption box on its cover.
+const coverWord = { know: "turning on", folders: "folder", apps: "few apps", rules: "rules", watch: "way back" };
+
+const stepCards = safetySections.map((s, i) => ({
+  id: s.id,
+  kind: "step",
+  keyword: "STEP",
+  n: i + 1,
+  title: s.title,
+  hl: coverWord[s.id],
+  tools: [],
+  job: "safety",
+  meta: [`${s.steps.length} points`, s.prompts.length ? `${s.prompts.length} prompt` : null].filter(Boolean).join(" · "),
+  href: `#${s.id}`,
+  search: "",
+}));
+
+const titleWithAccent = (title) => {
+  const word = "safety";
+  const at = title.indexOf(word);
+  return at < 0 ? title : <>{title.slice(0, at)}<em className="st-em">{word}</em>{title.slice(at + word.length)}</>;
+};
 
 export function SafetyPage() {
-  // A link or reload with #section: jump after mount, and once more when the fonts arrive (as /steps does).
-  useEffect(() => {
-    let id = "";
-    try {
-      id = decodeURIComponent(window.location.hash.slice(1));
-    } catch {
-      return undefined;
-    }
-    if (!id) return undefined;
-    let alive = true;
-    const go = () => document.getElementById(id)?.scrollIntoView();
-    go();
-    document.getElementById(`${id}-title`)?.focus({ preventScroll: true });
-    const landedAt = window.scrollY;
-    document.fonts?.ready.then(() => { if (alive && Math.abs(window.scrollY - landedAt) < 2) go(); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
+  useHashJump();
 
-  return <main className="mx mx-page mx-stepspage" id="main-content">
-    <section className="mx-hero" aria-labelledby="safety-title">
-      <div className="mx-container mx-panel">
-        <PanelHead label="SAFETY"><span className="mx-desc-pre">Free / </span>Claude Duet</PanelHead>
-        <div className="mx-steps-intro">
-          <p className="mx-chip"><span className="mx-chip-dot" aria-hidden="true" /><span>{withBlanks("Free. Five steps, one prompt to copy.")}</span></p>
-          <h1 className="mx-display mx-display--lg" id="safety-title">{safetyPage.title}</h1>
-          <p className="mx-lede">{withBlanks(safetyPage.lede)}</p>
-        </div>
-        <nav className="mx-steps-jump" id="safety-list" tabIndex={-1} aria-label="The steps">
-          <ol role="list">{safetySections.map((s, i) => <li key={s.id}>
-            <a href={`#${s.id}`} onClick={focusAfterJump(`${s.id}-title`)}>
-              <span className="mx-count">{pad2(i + 1)}</span>
-              <span className="mx-steps-jump-name">{s.title}</span>
-              <ArrowDown className="mx-i mx-steps-jump-go" aria-hidden="true" />
-            </a>
-          </li>)}</ol>
-        </nav>
-        <p className="mx-text mx-steps-note">{safetyPage.note}</p>
+  return <main className="st-page st-stepspage st-safetypage" id="main-content">
+    <StageBand className="st-pagehero" aria-labelledby="safety-title">
+      <div className="st-wrap st-pagehero-in">
+        <p className="st-kicker st-pill">{withBlanks("Free. Five steps, one prompt to copy.")}</p>
+        <h1 className="st-h1 st-h1--page" id="safety-title">{titleWithAccent(safetyPage.title)}</h1>
+        <p className="st-lede">{withBlanks(safetyPage.lede)}</p>
       </div>
-    </section>
+    </StageBand>
 
-    {safetySections.map((s, i) => <section className="mx-steps-section" id={s.id} key={s.id} aria-labelledby={`${s.id}-title`}>
-      <div className="mx-container mx-panel">
-        <PanelHead n={i + 1} total={safetySections.length}><span className="mx-desc-pre">Step / </span>Duet safety</PanelHead>
-        <h2 className="mx-display mx-steps-title" id={`${s.id}-title`} tabIndex={-1}>{s.title}</h2>
-        <div className={s.prompts.length ? "mx-steps-body" : "mx-steps-body mx-steps-body--solo"}>
-          <ol className="mx-steps-list" role="list">{s.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-          {s.prompts.length ? <div className="mx-steps-prompts">
-            {s.prompts.map((p, n) => <CopyBox key={p.label} label={p.label} text={p.text} sectionTitle={s.title} primary={n === 0} />)}
-          </div> : null}
-          {s.links?.length ? <ul className="mx-steps-links" role="list">{s.links.map((l) => {
-            // keep a short last word with the arrow, so the arrow never wraps onto a line of its own
-            const last = l.label.slice(l.label.lastIndexOf(" ") + 1);
-            const cut = last.length <= 20 ? l.label.length - last.length : l.label.length;
-            return <li key={l.href}>
-              <a className="mx-link" href={l.href} target="_blank" rel="noopener noreferrer">{l.label.slice(0, cut)}<span className="mx-steps-link-tail">{l.label.slice(cut)}<ArrowUpRight className="mx-i" aria-hidden="true" /></span><span className="mx-sr"> (opens in a new tab)</span></a>
-            </li>;
-          })}</ul> : null}
-          {s.catches?.length ? <div className="mx-steps-catch">
-            <p className="mx-eyebrow mx-steps-catch-head">The catch</p>
-            <ul role="list">{s.catches.map((c) => <li key={c}>{c}</li>)}</ul>
-          </div> : null}
-          <p className="mx-steps-back"><a className="mx-link" href="#safety-list" aria-describedby={`${s.id}-title`} onClick={focusAfterJump("safety-list")}><ArrowUp className="mx-i" aria-hidden="true" /><span>Back to the list</span></a></p>
-        </div>
+    <div className="st-section st-section--wall">
+      <div className="st-wrap" onClick={(event) => {
+        // A step cover jumps to its section; keyboard focus follows the jump.
+        const link = event.target.closest?.("a[href^='#']");
+        if (link && link.closest("#safety-list")) focusAfterJump(`${link.getAttribute("href").slice(1)}-title`)();
+      }}>
+        <ReelWall cards={stepCards} navId="safety-list" navLabel="The steps" controls={false} columns={5} />
+        <p className="st-note">{safetyPage.note}</p>
       </div>
-    </section>)}
+    </div>
 
-    <div className="mx-container mx-steps-end">
-      <div className="mx-actions"><a className="mx-btn mx-btn--lg" href="/steps">More free setups <ArrowRight className="mx-i" aria-hidden="true" /></a></div>
+    {safetySections.map((s, i) => <SetupSection
+      key={s.id}
+      section={s}
+      index={i}
+      total={safetySections.length}
+      kicker="Duet safety"
+      listId="safety-list"
+    />)}
+
+    <div className="st-wrap st-end">
+      <a className="st-btn st-btn--lg" href="/steps">More free setups <ArrowRight className="st-i" aria-hidden="true" /></a>
     </div>
   </main>;
 }

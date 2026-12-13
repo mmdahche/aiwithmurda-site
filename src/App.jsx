@@ -69,6 +69,7 @@ import { StepsPage } from "./pages/StepsPage.jsx";
 import { SafetyPage } from "./pages/SafetyPage.jsx";
 import { copyPlainText } from "./lib/copyPlainText.js";
 import { KitFooter, KitHeader, SiteFooter, SiteHeader } from "./site/SiteShell.jsx";
+import { CopySlam } from "./site/PromptPlate.jsx";
 import { getStorefrontReturnPath } from "./data/storefront.js";
 import { DownloadLibrary } from "./components/storefront/DownloadLibrary.jsx";
 import { metadataForPath } from "./data/siteMetadata.js";
@@ -1804,6 +1805,7 @@ function PublicSite({ route, config, logs, latest, weeks, authSession, authReady
       {page === "/terms" && <LegalPage type="terms" />}
       {page === "/privacy" && <LegalPage type="privacy" />}
       <SiteFooter />
+      <CopySlam />
     </div>
   );
 }

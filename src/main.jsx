@@ -11,6 +11,7 @@ import "./site/site.css";
 import "./site/pages.css";
 import "./site/home.css";
 import "./site/sales.css";
+import "./site/stage.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

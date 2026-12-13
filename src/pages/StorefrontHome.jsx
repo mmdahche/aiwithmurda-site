@@ -1,130 +1,99 @@
 import React from "react";
-import { ArrowRight, ArrowUpRight, Boxes, CreditCard, Folder, FolderDown, ListChecks, Store, Tag, Terminal, Wrench } from "lucide-react";
-import { PanelHead, pad2 } from "../components/site/Panel.jsx";
-import { featuredTool, tools } from "../data/tools.js";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { featuredTool } from "../data/tools.js";
+import { libraryCards, libraryCounts } from "../data/library.js";
+import { shortDate, updates } from "../data/updates.js";
+import { ReelFrame, StageBand } from "../site/Stage.jsx";
+import { ReelWall } from "../site/ReelWall.jsx";
+import { ReelPlayer, usePlayer } from "../site/ReelPlayer.jsx";
+import { withBlanks } from "../site/PromptPlate.jsx";
+import { INSTAGRAM_URL } from "../site/SiteShell.jsx";
 
 /*
-  Home page in the live look (the storefront of Nov 2026), with the old products taken off.
-  Three panels: the hero with the shelf of tools, the featured tool, and the person behind the files.
-  The tools come from src/data/tools.js; the first one is featured.
+  Home page in the Stage look (Dec 2026): the site opens like one of the reels.
+  1. The stage: the headline, and Murad on the grid floor with the big-word captions.
+  2. The library: every setup as a reel cover, with search and filters. A setup plays right here.
+  3. The free kit on the cream card.  4. What's new, with real ship dates.  5. The story.
+  The tools come from tools.js, the setups from steps.js and safety.js, the dates from updates.js.
 */
 
-// The shelf tile for each tool. A tool without its own icon gets the wrench.
-export const toolIcons = { musekit: Tag };
-export const ToolIcon = ({ slug, ...props }) => {
-  const Icon = toolIcons[slug] || Wrench;
-  return <Icon {...props} />;
-};
-
-const storyRoute = [
-  { label: "A store", Icon: Store, tone: "" },
-  { label: "Inventory", Icon: Boxes, tone: "" },
-  { label: "Point of sale", Icon: CreditCard, tone: "" },
-  { label: "These files", Icon: FolderDown, tone: "mx-tile--blue" },
-];
-
-const total = 3;
-
 export function StorefrontHome() {
-  return <main className="mx mx-page mx-home" id="main-content">
-    <section className="mx-hero" aria-labelledby="hero-title">
-      <div className="mx-container mx-panel">
-        <PanelHead n={1} total={total}><span className="mx-desc-pre">Storefront / </span>Tools</PanelHead>
+  const player = usePlayer();
 
-        <div className="mx-hero-grid">
-          <div className="mx-hero-copy">
-            <p className="mx-chip"><span className="mx-chip-dot" aria-hidden="true" />Practical AI tools</p>
-            <h1 className="mx-display mx-display--xl" id="hero-title">Download it. <br />Make it yours.</h1>
-            <p className="mx-lede">Practical AI tools and setup kits, from a business owner who builds with AI.</p>
-            <div className="mx-actions">
-              <a className="mx-btn mx-btn--lg" href={featuredTool.href}>See the {featuredTool.shortName} <ArrowRight className="mx-i" aria-hidden="true" /></a>
-              <a className="mx-btn mx-btn--lg mx-btn--ghost" href="/tools">All tools</a>
-            </div>
+  return <main className="st-page st-home" id="main-content">
+    <StageBand className="st-hero" aria-labelledby="hero-title">
+      <div className="st-wrap st-hero-grid">
+        <div className="st-hero-copy">
+          <p className="st-kicker st-pill">Practical AI tools</p>
+          <h1 className="st-h1" id="hero-title">Download it. <br />Make it <em className="st-em">yours.</em></h1>
+          <p className="st-lede">{withBlanks("Every setup from my how-to videos, free. Find the video you came from, copy the prompt, and change the parts in [brackets] to fit your store.")}</p>
+          <div className="st-actions">
+            <a className="st-btn st-btn--lg" href="#library">Find your video <ArrowRight className="st-i" aria-hidden="true" /></a>
+            <a className="st-btn st-btn--lg st-btn--ghost" href={featuredTool.href}>See the kit</a>
           </div>
-
-          <figure className="mx-portrait">
-            <div className="mx-portrait-frame">
-              <img src="/images/murad.jpg" alt="Murad Dahche, the builder behind AI with Murda" width="1080" height="1080" fetchPriority="high" />
-              <span className="mx-tile mx-tile--white mx-float mx-float--a" aria-hidden="true"><Terminal className="mx-i" /></span>
-              <span className="mx-tile mx-float mx-float--b" aria-hidden="true"><Folder className="mx-i" /></span>
-              <span className="mx-tile mx-tile--blue mx-tile--sm mx-float mx-float--c" aria-hidden="true"><ListChecks className="mx-i" /></span>
-              <span className="mx-ticker mx-ticker--lg mx-ticker--tilt mx-portrait-strap" aria-hidden="true"><span className="mx-ticker-tag">Murad</span><span className="mx-ticker-bar">@aiwithmurda</span></span>
-            </div>
-            <figcaption>I'm Murad. I started with inventory software. Now I share the tools and habits behind the builds.</figcaption>
-          </figure>
+          <a className="st-ticker st-ticker--link" href="/safety"><span className="st-ticker-tag">New</span><span className="st-ticker-bar">My Claude Duet safety steps <ArrowRight className="st-i" aria-hidden="true" /></span></a>
         </div>
+        <ReelFrame />
+      </div>
+    </StageBand>
 
-        <nav className="mx-shelf" aria-label="Everything on the shelf">
-          <div className="mx-shelf-groups mx-shelf-groups--one">
-            <div className="mx-cream mx-shelf-group">
-              <div className="mx-shelf-grouphead">
-                <p className="mx-ticker"><span className="mx-ticker-tag">Tools</span><span className="mx-ticker-bar">{pad2(tools.length)} {tools.length === 1 ? "tool" : "tools"}</span></p>
-                <p className="mx-shelf-note">Start with the {featuredTool.shortName}.</p>
-              </div>
-              <ul className="mx-shelf-items">{tools.map((tool) => <li key={tool.slug}>
-                <a className="mx-shelf-item" href={tool.href}>
-                  <span className="mx-tile"><ToolIcon slug={tool.slug} className="mx-i" aria-hidden="true" /></span>
-                  <span className="mx-shelf-name">{tool.name}</span>
-                  <span className="mx-shelf-meta">{tool.audience}</span>
-                  <span className="mx-shelf-price">{tool.billing ? `${tool.price} ${tool.billing.toLowerCase()}` : tool.price}</span>
-                  <ArrowRight className="mx-i mx-shelf-go" aria-hidden="true" />
-                </a>
-              </li>)}</ul>
-            </div>
-          </div>
-          <p className="mx-preview-cap mx-shelf-cap">Digital downloads you set up yourself. Not a hosted AI service.</p>
-        </nav>
+    <section className="st-section" id="library" aria-labelledby="library-title">
+      <div className="st-wrap">
+        <div className="st-section-head">
+          <p className="st-kicker">The library <span className="st-kicker-dim">{libraryCounts.setups} setups · {libraryCounts.guides} safety guide · {libraryCounts.kits} free kit</span></p>
+          <h2 className="st-h2" id="library-title">Find the <em className="st-em">video</em> you came from.</h2>
+          <p className="st-text">Tap a setup and it plays step by step, like the reel. The prompts are ready to copy.</p>
+        </div>
+        <ReelWall cards={libraryCards} onPlay={player.play} />
       </div>
     </section>
 
-    <section className="mx-section" id="featured" aria-labelledby="featured-title">
-      <div className="mx-container mx-panel">
-        <PanelHead n={2} total={total}>Featured tool</PanelHead>
-        <div className="mx-feature">
-          <figure className="mx-feature-media">
-            <img src={featuredTool.image} alt={featuredTool.imageAlt} width="1600" height="900" loading="lazy" />
-          </figure>
-          <div className="mx-feature-copy">
-            <p className="mx-chip"><span className="mx-chip-dot" aria-hidden="true" />{featuredTool.audience}</p>
-            <h2 className="mx-display mx-display--md" id="featured-title">{featuredTool.name}</h2>
-            <p className="mx-text">{featuredTool.summary}</p>
-            <p className="mx-price-row">
-              <span className={`mx-ticker mx-ticker--price${featuredTool.billing ? "" : " mx-ticker--price-sm"}`}><span className="mx-ticker-tag">{featuredTool.billing || featuredTool.price}</span><span className="mx-ticker-bar">{featuredTool.billing ? featuredTool.price : featuredTool.priceDetail}</span></span>
-            </p>
-            <div className="mx-actions">
-              <a className="mx-btn mx-btn--lg" href={featuredTool.href}>{featuredTool.cta} <ArrowRight className="mx-i" aria-hidden="true" /></a>
-            </div>
+    <section className="st-section st-section--tight" id="featured" aria-labelledby="featured-title">
+      <div className="st-wrap">
+        <div className="st-kit">
+          <div className="st-kit-copy">
+            <p className="st-kicker st-kicker--ink">Featured tool</p>
+            <h2 className="st-h2" id="featured-title">{featuredTool.name}</h2>
+            <p className="st-kit-aud">{featuredTool.audience}</p>
+            <p className="st-text">{featuredTool.summary}</p>
+            <p className="st-price-row"><span className="st-ticker st-ticker--price"><span className="st-ticker-tag">{featuredTool.billing || featuredTool.price}</span><span className="st-ticker-bar">{featuredTool.billing ? featuredTool.price : featuredTool.priceDetail}</span></span></p>
+            <div className="st-actions"><a className="st-btn st-btn--lg st-btn--dark" href={featuredTool.href}>{featuredTool.cta} <ArrowRight className="st-i" aria-hidden="true" /></a></div>
           </div>
+          <figure className="st-kit-media"><img src={featuredTool.image} alt={featuredTool.imageAlt} width="1600" height="900" /></figure>
         </div>
       </div>
     </section>
 
-    <section className="mx-section" id="murad" aria-labelledby="story-title">
-      <div className="mx-container mx-panel">
-        <PanelHead n={3} total={total}>The person behind the files</PanelHead>
-        <div className="mx-story">
-          <figure className="mx-story-photo">
-            <img src="/images/murad.jpg" alt="Murad Dahche" width="1080" height="1080" />
-            <a className="mx-chip" href="https://www.instagram.com/aiwithmurda/"><span className="mx-chip-dot" aria-hidden="true" />@aiwithmurda on Instagram</a>
-            <figcaption className="mx-ticker mx-ticker--lg mx-ticker--tilt"><span className="mx-ticker-tag">Murad Dahche</span><span className="mx-ticker-bar">AI with Murda</span></figcaption>
-          </figure>
-          <div className="mx-story-copy">
-            <h2 className="mx-display mx-display--md" id="story-title">I started with a store. <br />Then I started building.</h2>
-            <p>I wanted better ways to manage inventory. That led me into building business software with AI, and then into point of sale: the missing piece that connects the work.</p>
-            <p>Along the way, I built up scripts, project folders, and repeatable workflows. This is where I share the useful parts, so you can put them to work on your own ideas.</p>
-            <div className="mx-route" aria-hidden="true">
-              <div className="mx-flow mx-flow--sm">{storyRoute.map((stop, index) => <React.Fragment key={stop.label}>
-                {index > 0 && <span className="mx-join mx-join--arrow"><ArrowRight className="mx-i" /></span>}
-                <div className="mx-node"><span className={`mx-tile mx-tile--sm ${stop.tone}`}><stop.Icon className="mx-i" /></span><span className="mx-tile-label">{stop.label}</span></div>
-              </React.Fragment>)}</div>
-            </div>
-            <div className="mx-actions">
-              <a className="mx-link" href="/about">More about Murad <ArrowRight className="mx-i" aria-hidden="true" /></a>
-              <a className="mx-link" href="https://www.instagram.com/aiwithmurda/">Instagram <ArrowUpRight className="mx-i" aria-hidden="true" /></a>
-            </div>
+    <section className="st-section st-section--tight" id="new" aria-labelledby="new-title">
+      <div className="st-wrap st-log-wrap">
+        <div className="st-section-head">
+          <p className="st-kicker">Build log</p>
+          <h2 className="st-h2" id="new-title">What's <em className="st-em">new</em></h2>
+        </div>
+        <ol className="st-log" role="list">{updates.map((u) => <li key={`${u.date}-${u.title}`}>
+          <a href={u.href}>
+            <time dateTime={u.date}>{shortDate(u.date)}</time>
+            <span className="st-log-main"><span className="st-log-tag">{u.tag}</span><span className="st-log-title">{u.title}</span><span className="st-log-body">{u.body}</span></span>
+            <ArrowRight className="st-i st-log-go" aria-hidden="true" />
+          </a>
+        </li>)}</ol>
+      </div>
+    </section>
+
+    <section className="st-section" id="murad" aria-labelledby="story-title">
+      <div className="st-wrap">
+        <div className="st-story">
+          <p className="st-kicker">The person behind the files</p>
+          <h2 className="st-h2" id="story-title">I started with a store. <br />Then I started <em className="st-em">building.</em></h2>
+          <p className="st-text">I wanted better ways to manage inventory. That led me into building business software with AI, and then into point of sale: the missing piece that connects the work.</p>
+          <div className="st-actions">
+            <a className="st-btn st-btn--ghost" href="/about">More about Murad <ArrowRight className="st-i" aria-hidden="true" /></a>
+            <a className="st-btn st-btn--ghost" href={INSTAGRAM_URL}>Instagram <ArrowUpRight className="st-i" aria-hidden="true" /></a>
           </div>
         </div>
       </div>
     </section>
+
+    <ReelPlayer card={player.card} onClose={player.stop} fullHref={player.card ? player.card.href : undefined} />
   </main>;
 }

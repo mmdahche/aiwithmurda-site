@@ -1,6 +1,8 @@
-// Local UI contract tests for the public site: the home page, /tools, /about, Terms and Privacy in the live
-// site look, the Muse Control Kit sales page at /tools/musekit with its own focused header and footer,
-// plus the admin workspace and OBS overlay routes that must stay as they were.
+// Local UI contract tests for the public site: the home page, /steps, /safety, /tools, /about, Terms and Privacy
+// in the Stage look (Dec 2026: the site header with the live follower count and a Follow link, the reel-cover
+// library, the reel player, fill-in prompts), the Muse Control Kit sales page at /tools/musekit with its own
+// focused header and footer, plus the admin workspace and OBS overlay routes that must stay as they were.
+// /steps and /safety keep every word of steps.js and safety.js, and their ManyChat deep links (/steps#stock).
 // The kit page is checked in its go-live state (Murad via Noor, Nov 15): every buy button goes to the one
 // Whop checkout, the hero shows the 16:9 kit image until the sales video exists, story and refunds stay off
 // the page until their text is set in museKit.js, and no public page shows a placeholder.
@@ -21,6 +23,10 @@ import { chromium } from "playwright";
 import { automationText, checkoutHref, checkoutIsPlaceholder, faq, footerNotes, headline, kitPieces, museKit, painLine, sellerKeeps, setups } from "../src/data/museKit.js";
 import { publicPageMetadata } from "../src/data/siteMetadata.js";
 import { featuredTool, tools } from "../src/data/tools.js";
+import { stepsPage, stepsSections } from "../src/data/steps.js";
+import { safetyPage, safetySections } from "../src/data/safety.js";
+import { libraryCards, setupCards } from "../src/data/library.js";
+import { shortDate, updates } from "../src/data/updates.js";
 
 const base = (process.env.SALES_TEST_URL || "http://127.0.0.1:5301").replace(/\/+$/, "");
 assert(["127.0.0.1", "localhost"].includes(new URL(base).hostname), "Tests must target a local dev server");
@@ -41,14 +47,44 @@ const phone = { width: 390, height: 844 };
 const salesH1 = "This kit makes it a few photos and a yes.";
 const homeH1 = "Download it. Make it yours.";
 const KIT = "/tools/musekit";
-// Site pages: the live look, with the site header (Tools, About Murad) and the site footer.
+// Site pages: the Stage look, with the site header (Setups, Safety, Tools, About Murad, the live follower count,
+// Follow) and the site footer.
 const sitePages = [
   { route: "/", h1: homeH1 },
+  { route: "/steps", h1: stepsPage.title },
+  { route: "/safety", h1: safetyPage.title },
   { route: "/tools", h1: "Tools" },
   { route: "/about", h1: "I'm Murad. I build around real problems." },
   { route: "/terms", h1: "Terms of Service" },
   { route: "/privacy", h1: "Privacy Policy" },
 ];
+const navLinks = [{ text: "Setups", href: "/steps" }, { text: "Safety", href: "/safety" }, { text: "Tools", href: "/tools" }, { text: "About Murad", href: "/about" }];
+const INSTAGRAM_URL = "https://www.instagram.com/aiwithmurda/";
+const YOUTUBE_URL = "https://www.youtube.com/channel/UC9iGjtlA3R4vopdNLTGbnuw";
+// The live follower count: the header and footer show it from one same-origin GET to /api/followers/live (the
+// endpoint the OBS ticker uses). Test numbers, mocked here; only connected platforms are named.
+// The same shape as the live endpoint (the admin workspace reads every field), with test numbers.
+const followerSource = (key, label, count) => ({
+  key, label, platformMetric: "followers", mode: "test", cadence: "test", configured: count !== null, connected: count !== null,
+  eventDriven: false, count, previousCount: count, delta: 0, lastChangeDelta: 0, status: count === null ? "not-connected" : "live",
+  detail: "Test source.", precision: "exact", username: "aiwithmurda", displayName: "aiwithmurda", profileUrl: null,
+  lastUpdatedAt: "2026-12-13T00:00:00.000Z", lastChangedAt: "2026-12-13T00:00:00.000Z",
+});
+const liveFollowers = {
+  ok: true,
+  mode: "verified-social-metrics",
+  total: 1234,
+  connectedSourceCount: 2,
+  sources: [followerSource("instagram", "Instagram", 1000), followerSource("youtube", "YouTube", 234), followerSource("tiktok", "TikTok", null)],
+  storageReady: true,
+  lastChange: null,
+  refreshMs: 30000,
+  checkedAt: "2026-12-13T00:00:00.000Z",
+};
+const liveFollowersShown = { n: "1,234", label: "followers", where: "live from Instagram and YouTube" };
+let followersDown = false; // the endpoint answers without a real total: the site must show no number
+// The one /api/ call a public site page may make: the live follower count.
+const isFollowerCall = (r) => r.sameOrigin && r.method === "GET" && r.path === "/api/followers/live";
 // Old products and pages taken off the site: their names may not appear in public text or links.
 const oldProductNames = ["Future Proof Method", "New Wave", "Operator Bundle", "Operator Toolkit", "Operator Arsenal", "Operator Sampler", "Starter Pack", "Check It First", "Inbox Cleanup", "Operator Updates", "My Downloads", "Build log archive"];
 
@@ -74,16 +110,14 @@ const buyLabel = "Get the free kit"; // the hero, price card and FAQ buttons
 const headerBuyLabel = "Get the kit"; // the kit page header's small button stays as it was
 const heroBuyMeta = "Free. You get it through Whop."; // the line under the hero button
 const kitDescriptionEnd = "Free, through Whop."; // the end of the kit's meta, og and twitter description
-// The /tools card and the home featured panel read "Free | Ebook + 2 prompts"; the home shelf chip reads "Free".
+// The /tools card and the home featured panel read "Free | Ebook + 2 prompts".
 const kitTicker = { tag: "Free", bar: "Ebook + 2 prompts" };
-const kitShelfPrice = "Free";
 const getKitFaq = { q: "How do I get the kit?", a: "Tap the button and sign in to Whop. The ebook and both prompts are in your Whop account right after." };
 const termsKitSentence = "The Facebook Marketplace Muse Control Kit is free. Access and delivery run through Whop.";
 // The paid kit's copy, gone everywhere now that the kit is free.
 const paidKitCopy = [[/\$\s?27\b/g, '"$27"'], [/\bone[\s-]time\b/gi, '"one time"'], [/\$\s?\d[\d,.]*/g, "a price amount"]];
-// What the shelf chip and the price ticker show for a tool: the free kit word for word, any other tool from tools.js.
+// What the price ticker shows for a tool: the free kit word for word, any other tool from tools.js.
 const tickerFor = (tool) => tool.slug === "musekit" ? kitTicker : tool.billing ? { tag: tool.billing, bar: tool.price } : { tag: tool.price, bar: tool.priceDetail };
-const shelfPriceFor = (tool) => tool.slug === "musekit" ? kitShelfPrice : tool.billing ? `${tool.price} ${tool.billing.toLowerCase()}` : tool.price;
 // The message (Noor's brief v2): the exact headline, the pain line right under it, the automation named,
 // and what stays with the seller right next to it.
 const briefPainLine = "Posting is the hard part of selling on Marketplace.";
@@ -132,6 +166,10 @@ const bannedCopy = [
   [/\b(earn|make) (\$|money|more money|extra money)/i, "income promise"],
 ];
 const allowedGuaranteeCopy = [/doesn['’]t guarantee sales/gi, /does this guarantee sales\?/gi];
+// The free setups (/steps) name one thing by Google's own term: "verified Business Profile" (steps.js, the reviews
+// setup, live since Nov 27). That exact phrase is not a "verified" claim about the kit; the word stays banned
+// everywhere else.
+const allowedSetupCopy = [/\bmore than one verified Business Profile\b/g];
 // Server-side redirects in server/index.mjs (the old shop, retiredPagePaths and the kit aliases); no public
 // page may link to one.
 const retiredPagePaths = [
@@ -182,6 +220,9 @@ await context.route("**/*", async (route) => {
   if (url.pathname === "/api/admin/session") {
     if (request.headers().authorization !== "Bearer sales-test-token") return route.fulfill({ status: 401, json: { error: "missing_bearer_token" } });
     return route.fulfill(adminAllowed ? { json: { ok: true, admin: { email: "owner@example.com" } } } : { status: 403, json: { error: "admin_email_not_allowed" } });
+  }
+  if (url.pathname === "/api/followers/live" && request.method() === "GET") {
+    return route.fulfill({ json: followersDown ? { ok: false, error: "not_configured" } : liveFollowers });
   }
   return route.fulfill({ json: {} });
 });
@@ -238,6 +279,12 @@ async function auditLayout(label, { tapTargets = false } = {}) {
       if (!el.closest(".mx-skip") && (b.left < -1 || b.right > vw + 1)) clipped.push(`${describe(el)} outside the viewport (${Math.round(b.left)}..${Math.round(b.right)} of ${vw})`);
     }
 
+    // Screen-reader-only text (.mx-sr and the like) sits in a 1px clipped box, so none of it is seen wherever its
+    // letters run. It is left out of the viewport check only while it is really hidden that way, and every .mx-sr
+    // element must be (shownSrText below).
+    const srHidden = (el) => { const b = box(el); const s = getComputedStyle(el); return b.width <= 1 && b.height <= 1 && /(hidden|clip)/.test(s.overflowX + s.overflowY); };
+    const clippedAway = (el) => { for (let n = el; n && n !== document.body; n = n.parentElement) if (srHidden(n)) return true; return false; };
+    const shownSrText = [...document.querySelectorAll(".mx-sr")].filter((el) => el.textContent.trim() && getComputedStyle(el).display !== "none" && !srHidden(el)).map(describe);
     const smallText = [];
     const offscreenText = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -252,7 +299,7 @@ async function auditLayout(label, { tapTargets = false } = {}) {
       if (!rects.length || getComputedStyle(parent).visibility === "hidden") continue;
       const size = parseFloat(getComputedStyle(parent).fontSize);
       if (size < 12) smallText.push(`${size}px ${describe(parent)}`);
-      if (!parent.closest(".mx-skip") && rects.some((r) => r.left < -1 || r.right > vw + 1)) offscreenText.push(describe(parent));
+      if (!parent.closest(".mx-skip") && !clippedAway(parent) && rects.some((r) => r.left < -1 || r.right > vw + 1)) offscreenText.push(describe(parent));
     }
 
     const smallTargets = [];
@@ -269,9 +316,10 @@ async function auditLayout(label, { tapTargets = false } = {}) {
       scrollWidth: document.documentElement.scrollWidth,
       bodyScrollWidth: document.body.scrollWidth,
       brokenImages: [...document.images].filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src),
-      clipped, smallText, offscreenText, smallTargets,
+      clipped, smallText, offscreenText, smallTargets, shownSrText,
     };
   });
+  none(result.shownSrText, `${label}: screen-reader-only text showing on screen`);
   assert(result.scrollWidth <= result.viewport && result.bodyScrollWidth <= result.viewport, `${label}: horizontal overflow (document ${result.scrollWidth}px, body ${result.bodyScrollWidth}px, viewport ${result.viewport}px)`);
   none(result.brokenImages, `${label}: broken images`);
   none(result.clipped, `${label}: clipped heading or button text`);
@@ -842,8 +890,8 @@ try {
     none(oldProductNames.filter((name) => copy.includes(name)), `${KIT}: old product names`);
   });
 
-  // ---------- site pages: home, /tools, /about, Terms, Privacy (the live look) ----------
-  const stripState = (html) => html.replace(/\s*aria-current="page"/g, "").replace(/\s*aria-expanded="(true|false)"/g, "").replace(/\s*class="mx-nav is-open"/g, ' class="mx-nav"');
+  // ---------- site pages: home, /steps, /safety, /tools, /about, Terms, Privacy (the Stage look) ----------
+  const stripState = (html) => html.replace(/\s*aria-current="page"/g, "").replace(/\s*aria-expanded="(true|false)"/g, "").replace(/\s*class="st-nav is-open"/g, ' class="st-nav"');
   const siteNav = async () => page.evaluate(() => {
     const header = [...document.querySelectorAll("header")].find((h) => !h.closest("main"));
     const nav = header?.querySelector("nav#public-navigation-links");
@@ -851,12 +899,20 @@ try {
       label: nav?.getAttribute("aria-label") || null,
       links: nav ? [...nav.querySelectorAll("a")].map((a) => ({ text: a.textContent.replace(/\s+/g, " ").trim(), href: a.getAttribute("href"), current: a.getAttribute("aria-current") })) : [],
       headerLinks: header ? [...header.querySelectorAll("a")].map((a) => ({ text: a.textContent.replace(/\s+/g, " ").trim(), href: a.getAttribute("href"), checkout: a.hasAttribute("data-checkout-link") })) : [],
-      toggle: header?.querySelector("button.mx-nav-toggle")?.getAttribute("aria-label") || null,
+      toggle: header?.querySelector("button.st-nav-toggle")?.getAttribute("aria-label") || null,
     };
   });
+  // Every live follower count on the page: where it sits and what it says (the total, "followers", and for screen
+  // readers the platforms it comes from).
+  const followerCounts = async () => page.evaluate(() => [...document.querySelectorAll(".st-followers")].map((p) => ({
+    where: p.closest("header") ? "header" : p.closest("footer") ? "footer" : "other",
+    n: p.querySelector(".st-followers-n")?.textContent.trim() ?? null,
+    label: p.querySelector(".st-followers-l")?.textContent.trim() ?? null,
+    where_from: p.querySelector(".mx-sr")?.textContent.replace(/^,\s*/, "").trim() ?? null,
+  })));
   let siteChrome = null;
   for (const { route, h1 } of sitePages) {
-    await check(`${route}: one <main>, h1 "${h1}", the site header (Tools, About Murad) and the site footer`, async () => {
+    await check(`${route}: one <main>, h1 "${h1}", the site header (Setups, Safety, Tools, About Murad, the live count, Follow) and the site footer`, async () => {
       const m = mark();
       await visit(route, { settle: 500 });
       const h1s = await page.evaluate(() => [...document.querySelectorAll("h1")].map((h) => h.innerText.replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().toLowerCase()));
@@ -868,11 +924,16 @@ try {
       const nav = await siteNav();
       assert.equal(nav.label, "Public navigation");
       assert.equal(nav.toggle, "Open navigation");
-      assert.deepEqual(nav.links.map(({ text, href }) => ({ text, href })), [{ text: "Tools", href: "/tools" }, { text: "About Murad", href: "/about" }]);
+      assert.deepEqual(nav.links.map(({ text, href }) => ({ text, href })), navLinks);
       const current = nav.links.filter((link) => link.current === "page").map((link) => link.href);
-      assert.deepEqual(current, route === "/tools" || route === "/about" ? [route] : [], "aria-current marks the page you are on");
-      assert.deepEqual(nav.headerLinks.map((link) => link.href), ["/", "/tools", "/about"], "the header holds the logo and the two nav links only (no My Downloads, no Free Starter Pack, no buy button)");
+      assert.deepEqual(current, navLinks.some((link) => link.href === route) ? [route] : [], "aria-current marks the page you are on");
+      assert.deepEqual(nav.headerLinks.map((link) => link.href), ["/", ...navLinks.map((link) => link.href), INSTAGRAM_URL], "the header holds the logo, the four nav links and the Follow link only (no My Downloads, no Free Starter Pack, no buy button)");
+      assert.equal(nav.headerLinks.at(-1).text, "Follow @aiwithmurda on Instagram", "the Follow link says where it goes");
       assert(!nav.headerLinks.some((link) => link.checkout), "no checkout link in the site header");
+      assert.deepEqual(await followerCounts(), [
+        { where: "header", n: liveFollowersShown.n, label: liveFollowersShown.label, where_from: liveFollowersShown.where },
+        { where: "footer", n: liveFollowersShown.n, label: liveFollowersShown.label, where_from: liveFollowersShown.where },
+      ], "the live follower count, in the header and the footer, from /api/followers/live");
       const chrome = await chromeHtml();
       assert.equal(chrome.headers, 1);
       assert.equal(chrome.footers, 1);
@@ -883,16 +944,20 @@ try {
         const f = [...document.querySelectorAll("footer")].find((el) => !el.closest("main"));
         return {
           text: f.innerText,
-          cols: [...f.querySelectorAll(".mx-footer-cols > div")].map((col) => ({ head: col.querySelector(".mx-foot-h")?.textContent.trim(), links: [...col.querySelectorAll("a")].map((a) => ({ text: a.textContent.replace(/\s+/g, " ").trim(), href: a.getAttribute("href") })) })),
+          outro: [...f.querySelectorAll(".st-outro a")].map((a) => ({ text: a.textContent.replace(/\s+/g, " ").trim(), href: a.getAttribute("href") })),
+          cols: [...f.querySelectorAll(".st-footer-cols > div")].map((col) => ({ head: col.querySelector(".st-foot-h")?.textContent.trim(), links: [...col.querySelectorAll("a")].map((a) => ({ text: a.textContent.replace(/\s+/g, " ").trim(), href: a.getAttribute("href") })) })),
         };
       });
       assert(footer.text.includes("Practical AI tools and setup kits. Download it. Make it yours."), "footer blurb");
+      assert.deepEqual(footer.outro, [{ text: "Follow @aiwithmurda", href: INSTAGRAM_URL }], "the footer's big Follow button goes to Instagram");
       assert.deepEqual(footer.cols.map((col) => col.head), ["Tools", "Murad", "Follow", "Fine print"]);
       assert.deepEqual(footer.cols[0].links, [{ text: "All tools", href: "/tools" }, ...tools.map((tool) => ({ text: tool.shortName, href: tool.href }))]);
-      assert.deepEqual(footer.cols[1].links, [{ text: "Meet Murad", href: "/about" }, { text: "Contact", href: "mailto:murad@aiwithmurda.com" }]);
+      assert.deepEqual(footer.cols[1].links, [{ text: "Meet Murad", href: "/about" }, { text: "Free setups", href: "/steps" }, { text: "Contact", href: "mailto:murad@aiwithmurda.com" }]);
+      assert.deepEqual(footer.cols[2].links, [{ text: "@aiwithmurda", href: INSTAGRAM_URL }, { text: "YouTube", href: YOUTUBE_URL }]);
       assert.deepEqual(footer.cols[3].links.map((link) => link.href), ["/terms", "/privacy"]);
       const { requests: pageRequests, consoleErrors: errors, pageErrors: crashes } = since(m);
-      none(pageRequests.filter((r) => r.path.startsWith("/api/") || !r.sameOrigin).map((r) => r.url), `${route}: /api/ or cross-origin requests`);
+      none(pageRequests.filter((r) => (r.path.startsWith("/api/") && !isFollowerCall(r)) || !r.sameOrigin).map((r) => `${r.method} ${r.url}`), `${route}: /api/ calls other than GET /api/followers/live, or cross-origin requests`);
+      assert.equal(pageRequests.filter(isFollowerCall).length, 1, `${route}: one request for the live follower count (the header and footer share it)`);
       none(errors.map((e) => e.text), `${route}: console errors`);
       none(crashes.map((e) => e.message), `${route}: page errors`);
     });
@@ -912,7 +977,7 @@ try {
     });
     if (route !== "/terms" && route !== "/privacy") {
       await check(`${route}: copy rules (no em or en dash, no banned words, no "guarantee", no "coming soon")`, async () => {
-        const copy = await visibleCopy();
+        const copy = allowedSetupCopy.reduce((text, allowed) => text.replace(allowed, ""), await visibleCopy());
         none([...copy.matchAll(/.{0,30}[—–].{0,30}/g)].map((m) => m[0]), "em or en dash");
         const hits = bannedCopy.flatMap(([pattern, name]) => (copy.match(new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`)) || []).map((m) => `${name}: "${m}"`));
         none(hits, "banned copy");
@@ -921,53 +986,52 @@ try {
     }
   }
 
-  await check("/: hero (chip, h1, lede, two actions), the shelf from tools.js, the featured tool, the story; panels 01 / 03 to 03 / 03", async () => {
+  await check("/: the stage hero (pill, h1, lede, two actions, the New ticker to /safety, the reel with Murad), the library of every setup, the safety steps and the kit, the featured kit, what's new with real dates, the story", async () => {
     await visit("/", { settle: 300 });
     const home = await page.evaluate(() => {
       const t = (el) => (el?.textContent || "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
-      const hero = document.querySelector("main .mx-hero");
-      const shelf = document.querySelector('nav.mx-shelf[aria-label="Everything on the shelf"]');
+      const hero = document.querySelector("main > section.st-hero");
+      const library = document.querySelector("main #library");
       const featured = document.querySelector("main #featured");
+      const ticker = hero?.querySelector("a.st-ticker--link");
+      const reel = hero?.querySelector("figure.st-reel img");
+      const search = library?.querySelector('input[type="search"]');
       return {
-        counts: [...document.querySelectorAll("main .mx-panel-head .mx-count")].map(t),
-        descs: [...document.querySelectorAll("main .mx-panel-head .mx-desc")].map(t),
-        chip: t(hero?.querySelector(".mx-chip")),
-        lede: t(hero?.querySelector(".mx-lede")),
-        actions: [...(hero?.querySelectorAll(".mx-hero-copy .mx-actions a") || [])].map((a) => ({ text: t(a), href: a.getAttribute("href") })),
-        meta: Boolean(hero?.querySelector(".mx-hero-copy .mx-meta")),
-        caption: t(hero?.querySelector(".mx-portrait figcaption")),
-        shelf: shelf ? {
-          groups: shelf.querySelectorAll(".mx-shelf-group").length,
-          ticker: t(shelf.querySelector(".mx-ticker")),
-          note: t(shelf.querySelector(".mx-shelf-note")),
-          items: [...shelf.querySelectorAll("a.mx-shelf-item")].map((a) => ({ href: a.getAttribute("href"), name: t(a.querySelector(".mx-shelf-name")), meta: t(a.querySelector(".mx-shelf-meta")), price: t(a.querySelector(".mx-shelf-price")) })),
-          cap: t(shelf.querySelector(".mx-shelf-cap")),
-        } : null,
+        sections: [...document.querySelectorAll("main > section")].map((section) => section.id),
+        pill: t(hero?.querySelector(".st-pill")),
+        lede: t(hero?.querySelector(".st-lede")),
+        actions: [...(hero?.querySelectorAll(".st-hero-copy .st-actions a") || [])].map((a) => ({ text: t(a), href: a.getAttribute("href") })),
+        ticker: ticker ? { tag: t(ticker.querySelector(".st-ticker-tag")), bar: t(ticker.querySelector(".st-ticker-bar")), href: ticker.getAttribute("href") } : null,
+        reel: reel ? { src: reel.getAttribute("src"), alt: reel.getAttribute("alt"), loaded: reel.complete && reel.naturalWidth > 0, strap: t(hero.querySelector("figure.st-reel figcaption")) } : null,
+        libraryHeading: t(library?.querySelector("h2")),
+        search: search ? t(document.querySelector(`label[for="${search.id}"]`)) : null,
+        cards: [...(library?.querySelectorAll(".st-wall > li > a.st-card") || [])].map((a) => ({ href: a.getAttribute("href"), title: t(a.querySelector(".st-card-title")), meta: t(a.querySelector(".st-card-meta")), dialog: a.getAttribute("aria-haspopup") })),
+        chips: [...(library?.querySelectorAll(".st-chips button") || [])].map((b) => ({ label: t(b.firstChild), count: Number(t(b.querySelector(".st-chip-n"))), pressed: b.getAttribute("aria-pressed") })),
         featured: featured ? {
           heading: t(featured.querySelector("h2")),
           text: t(featured),
-          tickers: [...featured.querySelectorAll(".mx-ticker--price")].map((ticker) => ({ tag: t(ticker.querySelector(".mx-ticker-tag")), bar: t(ticker.querySelector(".mx-ticker-bar")), text: t(ticker) })),
+          tickers: [...featured.querySelectorAll(".st-ticker--price")].map((ticker) => ({ tag: t(ticker.querySelector(".st-ticker-tag")), bar: t(ticker.querySelector(".st-ticker-bar")), text: t(ticker) })),
           img: featured.querySelector("img")?.getAttribute("src"),
           links: [...featured.querySelectorAll("a")].map((a) => ({ text: t(a), href: a.getAttribute("href") })),
         } : null,
+        log: [...document.querySelectorAll("main #new .st-log > li > a")].map((a) => ({ href: a.getAttribute("href"), date: a.querySelector("time")?.getAttribute("datetime"), shown: t(a.querySelector("time")), title: t(a.querySelector(".st-log-title")), body: t(a.querySelector(".st-log-body")) })),
         story: t(document.querySelector("main #murad h2")),
       };
     });
-    assert.deepEqual(home.counts, ["01 / 03", "02 / 03", "03 / 03"]);
-    assert.deepEqual(home.descs, ["Storefront / Tools", "Featured tool", "The person behind the files"]);
-    assert.equal(home.chip, "Practical AI tools");
-    assert.equal(home.lede, "Practical AI tools and setup kits, from a business owner who builds with AI.");
-    assert.deepEqual(home.actions, [{ text: "See the Muse Control Kit", href: KIT }, { text: "All tools", href: "/tools" }]);
-    assert.equal(home.meta, false, "no $0 meta line");
-    assert.equal(home.caption, "I'm Murad. I started with inventory software. Now I share the tools and habits behind the builds.");
-    assert(home.shelf, "the shelf nav");
-    assert.equal(home.shelf.groups, 1, "one shelf group");
-    assert.equal(home.shelf.ticker, `Tools${String(tools.length).padStart(2, "0")} ${tools.length === 1 ? "tool" : "tools"}`);
-    assert.equal(home.shelf.note, "Start with the Muse Control Kit.");
-    // The shelf chip of the free kit reads "Free" (no cadence).
-    assert.deepEqual(home.shelf.items, tools.map((tool) => ({ href: tool.href, name: tool.name, meta: tool.audience, price: shelfPriceFor(tool) })));
-    assert.equal(home.shelf.items.find((item) => item.href === KIT)?.price, kitShelfPrice, `the kit's shelf chip reads "${kitShelfPrice}"`);
-    assert.equal(home.shelf.cap, "Digital downloads you set up yourself. Not a hosted AI service.");
+    assert.deepEqual(home.sections, ["", "library", "featured", "new", "murad"], "the stage, the library, the featured kit, what's new, the story");
+    assert.equal(home.pill, "Practical AI tools");
+    assert.equal(home.lede, "Every setup from my how-to videos, free. Find the video you came from, copy the prompt, and change the parts in [brackets] to fit your store.");
+    assert.deepEqual(home.actions, [{ text: "Find your video", href: "#library" }, { text: "See the kit", href: KIT }]);
+    assert.deepEqual(home.ticker, { tag: "New", bar: "My Claude Duet safety steps", href: "/safety" });
+    assert(home.reel, "the reel with Murad on the stage");
+    assert.deepEqual(home.reel, { src: "/images/murad-cutout.webp", alt: "Murad, the builder behind AI with Murda", loaded: true, strap: "Murad@aiwithmurda" });
+    assert.equal(home.libraryHeading, "Find the video you came from.");
+    assert.equal(home.search, "Search the setups", "the search box has a label");
+    // One cover per card in library.js, in order: the safety steps, every setup from steps.js, the kit. Setups play in place.
+    assert.deepEqual(home.cards, libraryCards.map((card) => ({ href: card.href, title: card.title, meta: card.meta, dialog: card.kind === "setup" ? "dialog" : null })));
+    assert.deepEqual(setupCards.map((card) => card.href), stepsSections.map((section) => `/steps#${section.id}`), "every setup in steps.js has a cover");
+    assert.deepEqual(home.chips[0], { label: "All", count: libraryCards.length, pressed: "true" }, 'the "All" chip is on and counts every cover');
+    assert(home.chips.length > 1 && home.chips.every((chip) => chip.count > 0 && chip.count <= libraryCards.length), `every chip filters to at least one cover: ${JSON.stringify(home.chips)}`);
     assert(home.featured, "the featured tool panel");
     assert.equal(home.featured.heading, featuredTool.name);
     assert.equal(home.featured.img, featuredTool.image);
@@ -976,16 +1040,179 @@ try {
     const featuredTicker = tickerFor(featuredTool);
     assert.deepEqual(home.featured.tickers, [{ ...featuredTicker, text: `${featuredTicker.tag}${featuredTicker.bar}` }], `the featured panel's price ticker reads "${featuredTicker.tag} | ${featuredTicker.bar}"`);
     assert.deepEqual(home.featured.links, [{ text: featuredTool.cta, href: KIT }], "the featured panel links to the kit page only, not to checkout");
+    // What's new: every entry of updates.js, newest first, with its real date.
+    assert.deepEqual(home.log, updates.map((u) => ({ href: u.href, date: u.date, shown: shortDate(u.date), title: u.title, body: u.body })));
+    assert.deepEqual(updates.map((u) => u.date), [...updates.map((u) => u.date)].sort().reverse(), "newest first");
     assert.equal(home.story, "I started with a store. Then I started building.");
+  });
+
+  await check('/: the library search and filters (a word narrows the covers, "/" jumps to the search, a chip filters, nothing matching offers the way back)', async () => {
+    await visit("/", { settle: 300 });
+    const library = page.locator("main #library");
+    const search = library.getByLabel("Search the setups");
+    const hrefs = () => library.locator(".st-wall a.st-card").evaluateAll((cards) => cards.map((a) => a.getAttribute("href")));
+    const status = async () => norm(await library.locator(".st-library-count").textContent());
+    assert.deepEqual(await hrefs(), libraryCards.map((card) => card.href));
+    assert.equal(await status(), "", "no count while nothing is filtered");
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press("/");
+    assert.equal(await search.evaluate((el) => el === document.activeElement), true, '"/" puts the cursor in the search');
+    await search.fill("invoice");
+    const invoice = libraryCards.filter((card) => card.search.includes("invoice"));
+    assert(invoice.some((card) => card.id === "invoice"), "the invoice setup matches its own name");
+    assert.deepEqual(await hrefs(), invoice.map((card) => card.href), "a word shows only the covers that match it");
+    assert.equal(await status(), `${invoice.length} of ${libraryCards.length}`);
+    await search.fill("");
+    const safetyChip = library.locator(".st-chips button", { hasText: "Safety" });
+    await safetyChip.click();
+    assert.equal(await safetyChip.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await hrefs(), libraryCards.filter((card) => card.job === "safety").map((card) => card.href), "the Safety chip shows the safety steps");
+    await safetyChip.click();
+    assert.equal(await safetyChip.getAttribute("aria-pressed"), "false", "a second tap turns the chip off");
+    assert.deepEqual(await hrefs(), libraryCards.map((card) => card.href));
+    await search.fill("zzzzqx");
+    assert.deepEqual(await hrefs(), [], "nothing matches");
+    assert.equal(norm(await library.locator(".st-library-empty p").textContent()), "Nothing here matches. Try another word.");
+    await library.getByRole("button", { name: "Show everything" }).click();
+    assert.equal(await search.inputValue(), "");
+    assert.deepEqual(await hrefs(), libraryCards.map((card) => card.href), "Show everything brings every cover back");
+  });
+
+  // /steps and /safety: every word from steps.js and safety.js, a section per setup, prompts word for word.
+  const setupPage = async (listId) => page.evaluate((listId) => {
+    const t = (el) => (el?.textContent || "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
+    const list = document.querySelector(`main nav#${listId}`);
+    return {
+      listLabel: list?.getAttribute("aria-label") ?? null,
+      wall: [...(list?.querySelectorAll(".st-wall > li > a.st-card") || [])].map((a) => ({ href: a.getAttribute("href"), title: t(a.querySelector(".st-card-title")), video: a.querySelector(".st-card-video") ? t(a.querySelector(".st-card-video")) : null })),
+      sections: [...document.querySelectorAll("main section.st-setup")].map((s) => ({
+        id: s.id,
+        number: t(s.querySelector(".st-kicker-n")),
+        title: t(s.querySelector("h2")),
+        titleId: s.querySelector("h2")?.id ?? null,
+        steps: [...s.querySelectorAll("ol.st-steps > li")].map(t),
+        prompts: [...s.querySelectorAll(".st-plate")].map((plate) => ({ label: t(plate.querySelector(".st-plate-label")), text: plate.querySelector(".st-plate-text")?.textContent ?? null, copy: Boolean(plate.querySelector(".st-plate-head button")) })),
+        links: [...s.querySelectorAll(".st-links a")].map((a) => ({ href: a.getAttribute("href"), target: a.getAttribute("target"), rel: a.getAttribute("rel") })),
+        catches: [...s.querySelectorAll(".st-catch li")].map(t),
+        back: s.querySelector(".st-back a")?.getAttribute("href") ?? null,
+        play: s.querySelectorAll('button[aria-haspopup="dialog"]').length,
+      })),
+    };
+  }, listId);
+  const expectSections = (shown, sections, { route, listId, play }) => {
+    assert.deepEqual(shown.sections.map((s) => s.id), sections.map((s) => s.id), `${route}: one section per entry, in order`);
+    sections.forEach((section, index) => {
+      const s = shown.sections[index];
+      const where = `${route}#${section.id}`;
+      assert.equal(s.number, `${String(index + 1).padStart(2, "0")} / ${String(sections.length).padStart(2, "0")}`, `${where}: numbered`);
+      assert.equal(s.title, norm(section.title), `${where}: title`);
+      assert.equal(s.titleId, `${section.id}-title`, `${where}: the title is the jump target`);
+      assert.deepEqual(s.steps, section.steps.map(norm), `${where}: every step, word for word`);
+      assert.deepEqual(s.prompts, section.prompts.map((p) => ({ label: norm(p.label), text: p.text, copy: true })), `${where}: every prompt word for word, each with a Copy button`);
+      assert.deepEqual(s.links, (section.links || []).map((l) => ({ href: l.href, target: "_blank", rel: "noopener noreferrer" })), `${where}: links`);
+      assert.deepEqual(s.catches, (section.catches || []).map(norm), `${where}: the catch, word for word`);
+      assert.equal(s.back, `#${listId}`, `${where}: a way back to the list`);
+      assert.equal(s.play, play ? 1 : 0, `${where}: ${play ? "a Play it button" : "no player"}`);
+    });
+  };
+
+  await check(`/steps: a cover per setup in steps.js (each plays in place, each links to its section), then one section per setup with its steps, every prompt word for word, links and the catch`, async () => {
+    await visit("/steps", { settle: 300 });
+    const shown = await setupPage("steps-list");
+    assert.equal(shown.listLabel, "Pick your video");
+    assert.deepEqual(shown.wall, stepsSections.map((s) => ({ href: `/steps#${s.id}`, title: norm(s.title), video: norm(s.video) })));
+    expectSections(shown, stepsSections, { route: "/steps", listId: "steps-list", play: true });
+  });
+
+  await check(`/safety: the address stays /safety (no redirect); five step covers, then the five steps numbered 01 to 05 (the text refers to them), every prompt word for word, links and the catch`, async () => {
+    await visit("/safety", { settle: 300 });
+    assert.equal(new URL(page.url()).pathname, "/safety", "no redirect: the ManyChat SAFETY flow links here");
+    const shown = await setupPage("safety-list");
+    assert.equal(shown.listLabel, "The steps");
+    assert.deepEqual(shown.wall, safetySections.map((s) => ({ href: `#${s.id}`, title: norm(s.title), video: null })));
+    expectSections(shown, safetySections, { route: "/safety", listId: "safety-list", play: false });
+    const lede = norm(await page.locator("main .st-pagehero .st-lede").textContent());
+    assert.equal(lede, norm(safetyPage.lede), "the lede, word for word");
+    assert.equal(norm(await page.locator("main .st-note").textContent()), norm(safetyPage.note), "the note, word for word");
+  });
+
+  await check("deep links (/steps#invoice, /safety#rules, as in the ManyChat replies): the page lands on the section, its title right under the sticky header, with keyboard focus on it", async () => {
+    for (const [route, id] of [["/steps", "invoice"], ["/safety", "rules"]]) {
+      await visit(`${route}#${id}`, { settle: 1500 });
+      const landed = await page.evaluate((id) => ({
+        headerBottom: document.querySelector("header.st-header").getBoundingClientRect().bottom,
+        titleTop: document.getElementById(`${id}-title`).getBoundingClientRect().top,
+        scrollY: window.scrollY,
+        focus: document.activeElement?.id ?? null,
+      }), id);
+      assert(landed.scrollY > 0, `${route}#${id}: the page scrolled to the section`);
+      assert(landed.titleTop >= landed.headerBottom && landed.titleTop <= landed.headerBottom + 200, `${route}#${id}: the section title shows right under the header (header bottom ${Math.round(landed.headerBottom)}, title top ${Math.round(landed.titleTop)})`);
+      assert.equal(landed.focus, `${id}-title`, `${route}#${id}: keyboard focus on the section title`);
+    }
+  });
+
+  await check("reel player: a setup cover opens it in place (the address stays the same), one bar per beat, a filled blank goes into the copied prompt, Back closes it with focus on the cover; the words stay for /steps; Play it and Escape; Clear", async () => {
+    const stock = setupCards.find((card) => card.id === "stock");
+    const lastPrompt = stock.section.prompts.at(-1);
+    assert(lastPrompt.text.includes("[item]"), "the stock setup's last prompt has an [item] blank");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+    await visit("/", { settle: 300 });
+    await page.evaluate(() => localStorage.removeItem("aiwm-blanks-v1"));
+    const m = mark();
+    await page.locator(`main #library a.st-card[href="${stock.href}"]`).click();
+    const dialog = page.locator("dialog.st-player[open]");
+    await dialog.waitFor();
+    assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, "/", "the address stays the same while it plays");
+    assert.equal(norm(await dialog.locator("#st-player-title").textContent()), norm(stock.section.title));
+    const beats = stock.section.steps.length + stock.section.prompts.length + 1;
+    assert.equal(await dialog.locator(".st-player-bars button").count(), beats, "one bar per beat: each step, each prompt, the catch");
+    for (let n = 1; n < stock.section.steps.length + stock.section.prompts.length; n += 1) await dialog.getByRole("button", { name: "Next" }).click();
+    const plate = dialog.locator(".st-plate");
+    assert.equal(await plate.locator(".st-plate-text").textContent(), lastPrompt.text, "the prompt, word for word");
+    await plate.locator(".st-fill-toggle").click();
+    await plate.getByLabel("Item").fill("Charizard Funko Pop");
+    assert.deepEqual(await plate.locator(".st-plate-text .st-blank.is-filled").allTextContents(), ["Charizard Funko Pop"], "the words show inside the prompt as you type");
+    await plate.locator(".st-plate-head button").click();
+    await page.waitForFunction(() => document.querySelector("dialog.st-player[open] .st-slam"));
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), lastPrompt.text.replace("[item]", "Charizard Funko Pop"), "Copy puts the filled-in prompt on the clipboard");
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector("dialog.st-player[open]"));
+    assert.equal(new URL(page.url()).pathname, "/", "Back closes the player and stays on the page");
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("st-card")), true, "focus goes back to the cover");
+    none(since(m).pageErrors.map((e) => e.message), "page errors in the player");
+    await visit("/steps#stock", { settle: 1000 });
+    assert.deepEqual(await page.locator("#stock .st-plate-text .st-blank.is-filled").allTextContents(), ["Charizard Funko Pop"], "the words stay in this browser and show on /steps");
+    await page.locator("#stock .st-setup-meta button[aria-haspopup='dialog']").click();
+    await page.locator("dialog.st-player[open]").waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog.st-player[open]"));
+    assert.match(await page.evaluate(() => document.activeElement?.textContent || ""), /^Play it/, "Escape closes it and focus goes back to Play it");
+    const stepsPlate = page.locator("#stock .st-plate").last();
+    await stepsPlate.locator(".st-fill-toggle").click();
+    await stepsPlate.getByRole("button", { name: /^Clear/ }).click();
+    assert.equal(await page.locator("#stock .st-blank.is-filled").count(), 0, "Clear empties the blanks");
+    await page.evaluate(() => localStorage.removeItem("aiwm-blanks-v1"));
+  });
+
+  await check("live follower count: shown only when /api/followers/live answers with a real total; when it doesn't, no number shows and Follow still works", async () => {
+    followersDown = true;
+    try {
+      await visit("/", { settle: 500 });
+      assert.deepEqual(await followerCounts(), [], "no number is made up");
+      assert.equal(await page.locator("header .st-follow").isVisible(), true, "the Follow link still shows");
+      assert.equal(await page.locator("header .st-follow").getAttribute("href"), INSTAGRAM_URL);
+    } finally {
+      followersDown = false;
+    }
   });
 
   await check("/tools: one card per tool in tools.js, each one link (one tab stop) to its page", async () => {
     await visit("/tools", { settle: 300 });
-    const cards = await page.evaluate(() => [...document.querySelectorAll("main .mx-toolgrid > li")].map((li) => ({
+    const cards = await page.evaluate(() => [...document.querySelectorAll("main .st-toolgrid > li")].map((li) => ({
       links: [...li.querySelectorAll("a, button, [tabindex]")].map((a) => a.getAttribute("href")),
       text: li.textContent.replace(/\s+/g, " ").trim(),
       img: li.querySelector("img")?.getAttribute("src"),
-      tickers: [...li.querySelectorAll(".mx-ticker--price")].map((ticker) => ({ tag: ticker.querySelector(".mx-ticker-tag")?.textContent.replace(/\s+/g, " ").trim(), bar: ticker.querySelector(".mx-ticker-bar")?.textContent.replace(/\s+/g, " ").trim() })),
+      tickers: [...li.querySelectorAll(".st-ticker--price")].map((ticker) => ({ tag: ticker.querySelector(".st-ticker-tag")?.textContent.replace(/\s+/g, " ").trim(), bar: ticker.querySelector(".st-ticker-bar")?.textContent.replace(/\s+/g, " ").trim() })),
     })));
     assert.equal(cards.length, tools.length);
     tools.forEach((tool, index) => {
@@ -996,7 +1223,7 @@ try {
       assert.equal(cards[index].img, tool.image);
     });
     // Label in name (WCAG 2.5.3): the link's name holds the tool name, the price and the visible go-label; the name is a heading.
-    const named = await page.evaluate(() => [...document.querySelectorAll("main .mx-toolcard")].map((a) => ({
+    const named = await page.evaluate(() => [...document.querySelectorAll("main .st-toolcard")].map((a) => ({
       ids: (a.getAttribute("aria-labelledby") || "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent.replace(/\s+/g, " ").trim()),
       heading: a.querySelector("h2")?.textContent.trim(),
     })));
@@ -1005,22 +1232,29 @@ try {
       assert.deepEqual(named[index].ids, [tool.name, `${ticker.tag}${ticker.bar}`, tool.cta], `${tool.slug}: the link is named by its name, price and "${tool.cta}"`);
       assert.equal(named[index].heading, tool.name, `${tool.slug}: the tool name is an h2`);
     });
-    const snapshot = await page.locator("main .mx-toolgrid").ariaSnapshot();
+    const snapshot = await page.locator("main .st-toolgrid").ariaSnapshot();
     const firstTicker = tickerFor(tools[0]);
     assert(snapshot.includes(`link "${tools[0].name} ${firstTicker.tag} ${firstTicker.bar} ${tools[0].cta}"`), `accessible name in ${snapshot}`);
   });
 
-  await check("/about: main's About page with the tools CTA, YouTube and Instagram only, panels 01 / 02 and 02 / 02", async () => {
+  await check("/about: main's About page with his photo, the tools CTA, the four stops (A store to These files), YouTube and Instagram only", async () => {
     await visit("/about", { settle: 300 });
     const about = await page.evaluate(() => ({
-      counts: [...document.querySelectorAll("main .mx-panel-head .mx-count")].map((el) => el.textContent.trim()),
-      cta: [...document.querySelectorAll("main .mx-about-copy .mx-actions a")].map((a) => ({ text: a.textContent.replace(/[’‘]/g, "'").trim(), href: a.getAttribute("href") })),
-      elsewhere: [...document.querySelectorAll("main .mx-about-links a")].map((a) => a.querySelector(".mx-about-link-name")?.textContent.trim()),
+      photo: (() => { const img = document.querySelector("main .st-about-photo img"); return img ? { src: img.getAttribute("src"), alt: img.getAttribute("alt"), loaded: img.complete && img.naturalWidth > 0 } : null; })(),
+      stops: [...document.querySelectorAll("main .st-route-stops > li")].map((li) => ({ n: li.querySelector(".st-route-n")?.textContent.trim(), name: li.querySelector(".st-route-name")?.textContent.trim(), now: li.classList.contains("is-now") })),
+      cta: [...document.querySelectorAll("main .st-about-copy .st-actions a")].map((a) => ({ text: a.textContent.replace(/[’‘]/g, "'").trim(), href: a.getAttribute("href") })),
+      elsewhere: [...document.querySelectorAll("main .st-about-links a")].map((a) => ({ name: a.querySelector(".st-about-link-name")?.textContent.trim(), href: a.getAttribute("href") })),
       text: document.querySelector("main").innerText.replace(/[’‘]/g, "'"),
     }));
-    assert.deepEqual(about.counts, ["01 / 02", "02 / 02"]);
+    assert.deepEqual(about.photo, { src: "/images/murad.jpg", alt: "Murad Dahche", loaded: true });
+    assert.deepEqual(about.stops, [
+      { n: "01", name: "A store", now: false },
+      { n: "02", name: "Inventory", now: false },
+      { n: "03", name: "Point of sale", now: false },
+      { n: "04", name: "These files", now: true },
+    ]);
     assert.deepEqual(about.cta, [{ text: "See what I've packaged", href: "/tools" }]);
-    assert.deepEqual(about.elsewhere, ["YouTube", "Instagram"]);
+    assert.deepEqual(about.elsewhere, [{ name: "YouTube", href: YOUTUBE_URL }, { name: "Instagram", href: INSTAGRAM_URL }]);
     assert(about.text.includes("Everything here is a setup you can adapt."));
     assert(about.text.includes("60-day streaming challenge"), "his 60-day challenge history stays");
   });
@@ -1043,10 +1277,13 @@ try {
     }
   });
 
-  await check("site header at 390: the menu opens, Escape closes it and returns focus to the toggle; Tab goes from the toggle into the menu", async () => {
-    await visit("/");
-    const toggle = page.locator("button.mx-nav-toggle");
+  await check("site header at 390: the live count and Follow show without opening the menu; the menu opens, Escape closes it and returns focus to the toggle; Tab goes from the toggle into the menu", async () => {
+    await visit("/", { settle: 500 });
+    const toggle = page.locator("button.st-nav-toggle");
     const nav = page.locator("#public-navigation-links");
+    assert.equal(await page.locator("header .st-follow").isVisible(), true, "Follow shows on the phone");
+    assert.equal(norm(await page.locator("header .st-followers-n").textContent()), liveFollowersShown.n);
+    assert.equal(await page.locator("header .st-followers-n").isVisible(), true, "the live count shows on the phone");
     assert.equal(await nav.isVisible(), false, "menu closed on load");
     await toggle.click();
     assert.equal(await toggle.getAttribute("aria-label"), "Close navigation");
@@ -1054,28 +1291,39 @@ try {
     assert.equal(await nav.isVisible(), true, "menu open");
     await toggle.focus();
     await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.activeElement?.textContent.trim()), "Tools", "Tab from the toggle reaches the first menu link");
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent.trim()), navLinks[0].text, "Tab from the toggle reaches the first menu link");
     await page.keyboard.press("Escape");
     assert.equal(await nav.isVisible(), false, "Escape closes the menu");
-    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("mx-nav-toggle")), true, "focus returns to the toggle");
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("st-nav-toggle")), true, "focus returns to the toggle");
     assert.equal(await toggle.getAttribute("aria-label"), "Open navigation");
   });
 
-  await check("site header at 1440: the two links show inline beside the logo, no toggle, nothing else on the right", async () => {
+  await check("site header at 1440: the four links show inline beside the logo, no toggle; the live count and Follow sit at the right end, after the links", async () => {
     await setViewport({ width: 1440, height: 900 });
-    await visit("/");
+    await visit("/", { settle: 500 });
     const layout = await page.evaluate(() => {
-      const header = document.querySelector("header.mx-header");
+      const header = document.querySelector("header.st-header");
       const brand = header.querySelector(".mx-brand").getBoundingClientRect();
       const links = [...header.querySelectorAll("#public-navigation-links a")].map((a) => a.getBoundingClientRect());
-      const container = header.querySelector(".mx-header-in").getBoundingClientRect();
-      return { toggle: getComputedStyle(header.querySelector(".mx-nav-toggle")).display, brandLeft: brand.left - container.left, lastRight: container.right - links.at(-1).right, visible: links.every((b) => b.width > 0) };
+      const container = header.querySelector(".st-header-in").getBoundingClientRect();
+      const count = header.querySelector(".st-followers")?.getBoundingClientRect();
+      const follow = header.querySelector(".st-follow").getBoundingClientRect();
+      return {
+        toggle: getComputedStyle(header.querySelector(".st-nav-toggle")).display,
+        brandLeft: brand.left - container.left,
+        followRight: container.right - follow.right,
+        visible: links.every((b) => b.width > 0),
+        countVisible: Boolean(count && count.width > 0),
+        order: Boolean(count) && links.at(-1).right <= count.left && count.right <= follow.left,
+      };
     });
     await setViewport(phone);
     assert.equal(layout.toggle, "none");
     assert(layout.visible, "nav links visible");
+    assert(layout.countVisible, "the live count shows");
+    assert(layout.order, "the links, then the live count, then Follow");
     assert(Math.abs(layout.brandLeft) <= 1, "logo flush with the container's left edge");
-    assert(layout.lastRight >= -1 && layout.lastRight <= 24, `last nav link ends near the container's right edge (${layout.lastRight}px)`);
+    assert(layout.followRight >= -1 && layout.followRight <= 24, `Follow ends near the container's right edge (${layout.followRight}px)`);
   });
 
   // ---------- paths without a page of their own ----------
@@ -1090,7 +1338,7 @@ try {
       assert.equal(await page.title(), publicPageMetadata["/"].title);
       assert.equal(await page.getAttribute('link[rel="canonical"]', "href"), "https://aiwithmurda.com/");
       const { requests: pageRequests, consoleErrors: errors, pageErrors: crashes } = since(m);
-      none(pageRequests.filter((r) => r.path.startsWith("/api/") || !r.sameOrigin).map((r) => r.url), `${route}: /api/ or cross-origin requests`);
+      none(pageRequests.filter((r) => (r.path.startsWith("/api/") && !isFollowerCall(r)) || !r.sameOrigin).map((r) => `${r.method} ${r.url}`), `${route}: /api/ calls other than GET /api/followers/live, or cross-origin requests`);
       none(errors.map((e) => e.text), `${route}: console errors`);
       none(crashes.map((e) => e.message), `${route}: page errors`);
     });
@@ -1172,5 +1420,5 @@ if (failed.length) {
   console.log(`FAIL: ${failed.length} of ${results.length} sales page checks failed. Report: ${path.join(output, "report.json")}`);
   process.exitCode = 1;
 } else {
-  console.log(`PASS: Home, /tools, /about, kit sales page, Terms, Privacy, admin and overlay contracts (${results.length} checks, ${viewports.length} viewports). Report: ${path.join(output, "report.json")}`);
+  console.log(`PASS: Home, /steps, /safety, /tools, /about, kit sales page, Terms, Privacy, the reel player, admin and overlay contracts (${results.length} checks, ${viewports.length} viewports). Report: ${path.join(output, "report.json")}`);
 }
