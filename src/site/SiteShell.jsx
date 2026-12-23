@@ -168,7 +168,7 @@ export function SiteFooter() {
               <ul aria-labelledby="footer-murad">
                 <li><a href="/about">Meet Murad</a></li>
                 <li><a href="/steps">Free setups</a></li>
-                <li><a href="mailto:murad@aiwithmurda.com">Contact</a></li>
+                <li><a href="https://backbonesolutions.ai/consultation">Contact</a></li>
               </ul>
             </div>
             <div>
@@ -222,7 +222,7 @@ export function KitFooter() {
           <nav aria-label="Legal">
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
-            <a href="mailto:murad@aiwithmurda.com">Contact</a>
+            <a href="https://backbonesolutions.ai/consultation">Contact</a>
           </nav>
         </div>
       </div>

@@ -883,7 +883,7 @@ try {
   await check(`${KIT}: no link to a retired page; the footer is the short kit footer (notes, Terms, Privacy, Contact)`, async () => {
     none(kitLinks.filter((link) => link.href && link.href.startsWith("/") && retiredPagePaths.some((p) => p.test(link.href.split(/[?#]/)[0]))).map((link) => `"${link.text}" -> ${link.href}`), `${KIT}: links to retired pages`);
     const footerLinks = kitLinks.filter((link) => link.inFooter).map((link) => link.href);
-    assert.deepEqual(footerLinks, ["/terms", "/privacy", "mailto:murad@aiwithmurda.com"]);
+    assert.deepEqual(footerLinks, ["/terms", "/privacy", "https://backbonesolutions.ai/consultation"]);
   });
   await check(`${KIT}: no old product names`, async () => {
     const copy = await visibleCopy();
@@ -952,7 +952,7 @@ try {
       assert.deepEqual(footer.outro, [{ text: "Follow @aiwithmurda", href: INSTAGRAM_URL }], "the footer's big Follow button goes to Instagram");
       assert.deepEqual(footer.cols.map((col) => col.head), ["Tools", "Murad", "Follow", "Fine print"]);
       assert.deepEqual(footer.cols[0].links, [{ text: "All tools", href: "/tools" }, ...tools.map((tool) => ({ text: tool.shortName, href: tool.href }))]);
-      assert.deepEqual(footer.cols[1].links, [{ text: "Meet Murad", href: "/about" }, { text: "Free setups", href: "/steps" }, { text: "Contact", href: "mailto:murad@aiwithmurda.com" }]);
+      assert.deepEqual(footer.cols[1].links, [{ text: "Meet Murad", href: "/about" }, { text: "Free setups", href: "/steps" }, { text: "Contact", href: "https://backbonesolutions.ai/consultation" }]);
       assert.deepEqual(footer.cols[2].links, [{ text: "@aiwithmurda", href: INSTAGRAM_URL }, { text: "YouTube", href: YOUTUBE_URL }]);
       assert.deepEqual(footer.cols[3].links.map((link) => link.href), ["/terms", "/privacy"]);
       const { requests: pageRequests, consoleErrors: errors, pageErrors: crashes } = since(m);
